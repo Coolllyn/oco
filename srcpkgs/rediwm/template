@@ -31,7 +31,7 @@ desc_option_qtstyle="Build Qt style plugin for Qt6 applications"
 desc_option_transfers="Build the torrent transfers helper"
 desc_option_vulkan="Build the Vulkan scene renderer backend"
 
-subpackages="rediwm-dm $(vopt_if qtstyle rediwm-qt-style) $(vopt_if transfers rediwm-transfers)"
+subpackages="rediwm-dm $(vopt_if transfers rediwm-transfers)"
 
 make_dirs="
  /var/lib/rediwm-appearance 0755 root root"
@@ -95,14 +95,6 @@ rediwm-dm_package() {
 		vsed -i 's/^# greeter_user = rediwm-greeter/greeter_user = _rediwm_greeter/' \
 			"${PKGDESTDIR}"/etc/rediwm/dm.conf
 		vsv rediwm-dm
-	}
-}
-
-rediwm-qt-style_package() {
-	depends="rediwm>=${version}_${revision} qt6-base"
-	short_desc+=" - Qt style plugins"
-	pkg_install() {
-		vmove "usr/lib/rediwm/qt*"
 	}
 }
 
