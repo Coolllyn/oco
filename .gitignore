@@ -346,6 +346,10 @@
 !/srcpkgs/radicle
 !/srcpkgs/raysession
 !/srcpkgs/rebos
+!/srcpkgs/rediwm
+!/srcpkgs/rediwm-dm
+!/srcpkgs/rediwm-qt-style
+!/srcpkgs/rediwm-transfers
 !/srcpkgs/rgc
 !/srcpkgs/river-compositor
 !/srcpkgs/runkit

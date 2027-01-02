@@ -1,0 +1,116 @@
+# Template file for 'rediwm'
+pkgname=rediwm
+version=0.4.5
+revision=1
+archs="~i686* ~armv6l* ~armv7l*"
+hostmakedepends="python3 pkgconf zig-0.17 wayland-devel tar xz $(vopt_if qtstyle qt6-base)"
+makedepends="wlroots0.20-devel libxkbcommon-devel libinput-devel eudev-libudev-devel
+ libdrm-devel MesaLib-devel pixman-devel freetype-devel harfbuzz-devel
+ fontconfig-devel glib-devel cairo-devel pango-devel librsvg-devel
+ gdk-pixbuf-devel libpng-devel libwebp-devel libarchive-devel pulseaudio-devel
+ pipewire-devel pam-devel cups-devel poppler-glib-devel json-glib-devel
+ readline-devel wayland-protocols wayland-devel ffmpeg6-devel libva-devel
+ libjpeg-turbo-devel
+ $(vopt_if transfers 'libtorrent-rasterbar-devel boost-devel')
+ $(vopt_if vulkan 'vulkan-loader-devel Vulkan-Headers')
+ $(vopt_if qtstyle qt6-base-devel)"
+short_desc="Wayland compositor and desktop shell written in Zig"
+maintainer="Coolllyn <leanhduc673@gmail.com>"
+license="MIT OR Apache-2.0"
+homepage="https://github.com/oxydizer/rediwm"
+changelog="https://github.com/oxydizer/rediwm/releases"
+distfiles="https://github.com/oxydizer/rediwm/archive/refs/tags/v${version}.tar.gz"
+checksum="4a97b2684c2b2d807fb25d72f16bfc12b5a881244725fc1653aceb1e03dd2dec"
+
+# upstream doesn't support PIE
+nopie=yes
+
+build_options="qtstyle transfers vulkan"
+build_options_default="qtstyle transfers vulkan"
+desc_option_qtstyle="Build Qt style plugin for Qt6 applications"
+desc_option_transfers="Build the torrent transfers helper"
+desc_option_vulkan="Build the Vulkan scene renderer backend"
+
+subpackages="rediwm-dm $(vopt_if qtstyle rediwm-qt-style) $(vopt_if transfers rediwm-transfers)"
+
+make_dirs="
+ /var/lib/rediwm-appearance 0755 root root"
+
+do_build() {
+	export ZIG_GLOBAL_CACHE_DIR="/host/zig"
+	export PKG_CONFIG_ALLOW_SYSTEM_LIBS=1
+
+	local target_args=""
+	if [ "$CROSS_BUILD" ]; then
+		target_args="-Dtarget=${XBPS_CROSS_ZIG_TARGET} -Dcpu=${XBPS_CROSS_ZIG_CPU} --sysroot ${XBPS_CROSS_BASE} --search-prefix ${XBPS_CROSS_BASE}/usr"
+	else
+		target_args="-Dcpu=${XBPS_ZIG_CPU:-baseline}"
+	fi
+
+	zig build -Doptimize=ReleaseSafe ${makejobs} \
+		-Dinstall-prefix=/usr \
+		$(vopt_bool qtstyle qt-style) \
+		$(vopt_bool transfers transfers) \
+		$(vopt_bool vulkan vulkan) \
+		${target_args} \
+		--prefix "$PWD/zig-out/usr" install \
+		--verbose \
+		--verbose-cc \
+		--verbose-link
+}
+
+do_install() {
+	DESTDIR="${DESTDIR}" sh scripts/install-session-root.sh "$PWD" "zig-out/usr" yes
+}
+
+post_install() {
+	vlicense LICENSE-MIT
+}
+
+rediwm-dm_package() {
+	depends="rediwm>=${version}_${revision}"
+	short_desc+=" - display manager"
+	conf_files="
+	 /etc/rediwm/dm.conf
+	 /etc/pam.d/rediwm-greeter
+	 /etc/pam.d/rediwm-dm
+	 /etc/pam.d/rediwm-dm-autologin"
+	make_dirs="
+	 /var/lib/_rediwm_greeter 0700 _rediwm_greeter _rediwm_greeter
+	 /run/rediwm-dm 0700 root root"
+	system_accounts="_rediwm_greeter"
+	_rediwm_greeter_groups="video input"
+	_rediwm_greeter_homedir="/var/lib/_rediwm_greeter"
+	pkg_install() {
+		vmove usr/bin/rediwm-dm
+		vmove usr/bin/rediwm-accounts-helper
+		vmove usr/lib/systemd/system/rediwm-dm.service
+		vmove usr/lib/sysusers.d/rediwm-dm.conf
+		vmove usr/lib/tmpfiles.d/rediwm-dm.conf
+		vmove etc/pam.d/rediwm-*
+		vmove etc/rediwm/dm.conf
+
+		vsed -i 's/user = rediwm-greeter/user = _rediwm_greeter/' \
+			"${PKGDESTDIR}"/etc/pam.d/rediwm-greeter
+		vsed -i 's/^# greeter_user = rediwm-greeter/greeter_user = _rediwm_greeter/' \
+			"${PKGDESTDIR}"/etc/rediwm/dm.conf
+		vsv rediwm-dm
+	}
+}
+
+rediwm-qt-style_package() {
+	depends="rediwm>=${version}_${revision} qt6-base"
+	short_desc+=" - Qt style plugins"
+	pkg_install() {
+		vmove "usr/lib/rediwm/qt*"
+	}
+}
+
+rediwm-transfers_package() {
+	depends="rediwm>=${version}_${revision}"
+	short_desc+=" - torrent transfers helper"
+	pkg_install() {
+		vmove usr/bin/rediwm-transfers
+		vmove usr/share/applications/rediwm-transfers.desktop
+	}
+}

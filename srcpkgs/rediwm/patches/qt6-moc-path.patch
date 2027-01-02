@@ -1,0 +1,13 @@
+diff --git a/build/qt_style.zig b/build/qt_style.zig
+index 693cc10c..7f1a888f 100644
+--- a/build/qt_style.zig
++++ b/build/qt_style.zig
+@@ -9,7 +9,7 @@ const Context = @import("context.zig").Context;
+ const Qt = struct { major: u8, widgets: []const u8, moc: []const u8 };
+ const versions = [_]Qt{
+     .{ .major = 5, .widgets = "Qt5Widgets", .moc = "\"$(pkg-config --variable=host_bins Qt5Core)/moc\"" },
+-    .{ .major = 6, .widgets = "Qt6Widgets", .moc = "\"$(pkg-config --variable=libexecdir Qt6Core)/moc\"" },
++    .{ .major = 6, .widgets = "Qt6Widgets", .moc = "\"/usr/lib/qt6/libexec/moc\"" },
+ };
+ 
+ pub fn add(ctx: Context) void {
